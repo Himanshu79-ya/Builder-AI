@@ -194,7 +194,7 @@ export function AppContextProvider({children}){
 
     useEffect(()=>{
         return ()=>{
-            debouncedSave.cancel();
+            debouncedSave.flush();
         }
     },[debouncedSave])
 
@@ -207,7 +207,7 @@ export function AppContextProvider({children}){
     return (
         <AppContext.Provider value={{user, loadingUser, login, register, projects, loadingProjects, activeProject,
             loadingActiveProject, chatLoading, generatingProject, activeFile, showCode, setActiveFile, setShowCode, loadProjects,
-            loadProject, handleGenerate, handleDelete, logout, updateProjectFiles
+            loadProject, handleGenerate, handleDelete, logout, updateProjectFiles, handleChat
         }}>
             {children}
         </AppContext.Provider>
