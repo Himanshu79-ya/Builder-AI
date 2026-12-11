@@ -1,11 +1,11 @@
 import { Router } from "express";
-import { createProject, deleteProject, getProject, getpublishProject, listProjects, publishProject, updateProjectFiles } from "../controllers/ProjectController.js";
+import { createProject, deleteProject, getProject, getPublishProject, listProjects, publishProject, updateProjectFiles } from "../controllers/ProjectController.js";
 import { authMiddleware } from "../middleware/authMiddleware.js";
 import { chat } from "../controllers/chatController.js";
 
 const projectRouter = Router();
 //public route
-projectRouter.get("public/:id", getpublishProject)
+projectRouter.get("/public/:id", getPublishProject)
 
 //protect all following routes
 projectRouter.use(authMiddleware)

@@ -24,19 +24,27 @@ const BuilderPage=() =>{
 
     
     useEffect(()=>{
-        if(!id) return;
+        if(!id || id==="undefined") return;
         loadProject(id)
     },[id])
 
-    
+    useEffect(()=>{
+        if(!id || id==="undefined" || !activeProject) return;
+        if(activeProject.status === "pending" || activeProject.status === "generating"){
+            const interval = setInterval(()=>{
+                loadProject(id,true)
+            },1500)
+            return ()=> clearInterval(interval)
+        }
+    },[id, loadProject, activeProject])
 
     const handleOpenPreview = ()=> {
-        if(!id) return;
+        if(!id || id==="undefined") return;
         window.open(`/preview/${id}`, "_blank")
     }
 
     const handlePublish = async ()=>{
-        if(!id) return
+        if(!id || id==="undefined") return
         setPublishing(true)
         try{
             await api.post(`/api/projects/${id}/publish`);

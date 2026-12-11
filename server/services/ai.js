@@ -9,7 +9,7 @@ import { validateAndFixCode, validateRevisionContent } from './codeValidator.js'
 
 // --- OpenRouter Model Client Setup ---
 const MODEL = process.env.OPENROUTER_MODEL || "openrouter/free";
-const MAX_CONCURRENCY = parseInt(process.env.AI_MAX_CONCURRENCY || "6", 10)
+const MAX_CONCURRENCY = parseInt(process.env.AI_MAX_CONCURRENCY || "2", 10)
 
 const openrouter = createOpenAI({
     baseURL: "https://openrouter.ai/api/v1",
@@ -31,6 +31,7 @@ async function generateSingleFile(file, allFiles, prompt, alreadyGeneratedFiles)
         system,
         prompt: userMsg,
         maxRetries: 2,
+        abortSignal: AbortSignal.timeout(45000),
      })
 
      let code = normalizeContent(object.code);
@@ -62,6 +63,7 @@ export async function generateProject(prompt, callbacks){
         system: FILE_PLAN_SYSTEM,
         prompt: `Plan a React website for: ${prompt}`,
         maxRetries: 2,
+        abortSignal: AbortSignal.timeout(45000),
     });
 
     if(!plan.files.find((f)=> f.path === "/App.js")){

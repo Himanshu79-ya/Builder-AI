@@ -1,4 +1,4 @@
-import {Schema} from 'mongoose'
+import mongoose, {Schema} from 'mongoose'
 import bcrypt from 'bcrypt'
 
 const UserSchema = new Schema({
@@ -18,4 +18,4 @@ UserSchema.methods.comparePassword = async function (password) {
     return bcrypt.compare(password, this.password)
 }
 
-export const user = mongoose.model('User', UserSchema)
+export const User = mongoose.model('User', UserSchema)

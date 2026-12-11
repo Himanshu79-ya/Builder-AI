@@ -7,6 +7,7 @@ import authRouter from "./routes/authRoutes.js";
 import projectRouter from "./routes/projectRoutes.js";
 
 const app = express();
+app.set("trust proxy", 1);
 
 await connectToDatabase()
 
