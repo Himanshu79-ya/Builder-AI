@@ -1,6 +1,7 @@
 import { Project } from "../models/Project.js";
 import crypto from "crypto";
 import { generateProject } from "../services/ai.js";
+import mongoose from "mongoose";
 import { success } from "zod";
 import path from "path";
 
@@ -31,6 +32,7 @@ export async function createProject(req,res){
         ],
         version: 0,
         owner: req.user.userId,
+        published: false,
         status: "pending",
         filesPlanned: [],
         filesGenerated: [],
@@ -59,7 +61,7 @@ export async function createProject(req,res){
 }
 
 //background worker to progessive generate files and update database in real time.
-export async function runBackgroundGeneration(req,res){
+export async function runBackgroundGeneration(projectId, prompt){
     try{
         console.log(`[Background AI] Starting generation for project ${projectId}`);
         const result = await generateProject(prompt, {
@@ -109,7 +111,7 @@ export async function runBackgroundGeneration(req,res){
 
         const project = await Project.findById(projectId);
         if(project){
-            res.status = "completed";
+            project.status = "completed";
             project.version = 1;
             if(result.description){
                 project.name = result.description;
@@ -123,13 +125,13 @@ export async function runBackgroundGeneration(req,res){
         }
     }catch(err){
         console.error(`[Background AI] Fatal generation error for project ${projectId}:`, err);
-        await project.findByIdAndUpdate(projectId, {
+        await Project.findByIdAndUpdate(projectId, {
             status: "failed",
             error: err.message,
             $push: {
                 messages:{
                     role: "assistant",
-                    content: `Generation failed: "${err.message}"`,
+                    content: `Generation failed: ${err.message}`,
                     timestamp: new Date(),
                 }
             }
@@ -156,6 +158,9 @@ export async function listProjects(req,res){
 //GET /api/projects/:id
 //GET full project details.
 export async function getProject(req,res){
+    if(!mongoose.Types.ObjectId.isValid(req.params.id)){
+        return res.status(400).json({ message: "Invalid project ID"});
+    }
     if(!req.user){
         res.status(401).json({error: "Unauthorised"});
         return;
@@ -193,6 +198,9 @@ export async function getProject(req,res){
 //DELETE /api/projects/:id
 //Delete a project.
 export async function deleteProject(req,res){
+    if(!mongoose.Types.ObjectId.isValid(req.params.id)){
+        return res.status(400).json({ message: "Invalid project ID"});
+    }
     if(!req.user){
         res.status(401).json({error: "Unauthorised"});
         return;
@@ -208,6 +216,9 @@ export async function deleteProject(req,res){
 //PUT /api/projects/:id/files
 //Update project files (manual edits).
 export async function updateProjectFiles(req,res){
+    if(!mongoose.Types.ObjectId.isValid(req.params.id)){
+        return res.status(400).json({ message: "Invalid project ID"});
+    }
     const {files} = req.body;
     if(!files || typeof files !== 'object'){
         res.status(400).json({error: "files object is required"});
@@ -226,10 +237,18 @@ export async function updateProjectFiles(req,res){
 
     //Reuild project files map with content & hashes
     const newFiles = {};
-    for(const [path, entry] of Object.entries(project.files)){
+    for(const [path, content] of Object.entries(files)){
         if(typeof content === "string"){
-            filesObj[path] = entry.content;
+            newFiles[path] = {content, hash: hashContent(content)};
         }
+    }
+
+    project.files = newFiles;
+    await project.save();
+
+    const filesObj = {};
+    for( const [path, content] of Object.entries(project.files)){
+        filesObj[path] = entry.content;
     }
 
     res.json({
@@ -247,6 +266,9 @@ export async function updateProjectFiles(req,res){
 //POST /api/projects/:id/publish
 //Mark a project as publicly published
 export async function publishProject(req,res){
+    if(!mongoose.Types.ObjectId.isValid(req.params.id)){
+        return res.status(400).json({ message: "Invalid project ID"});
+    }
     if(!req.user){
         res.status(401).json({error: "Unauthorised"});
         return;
@@ -263,7 +285,10 @@ export async function publishProject(req,res){
 
 //GET /api/projects/public/:id
 //GET a publicly published project details (without auth).
-export async function getPublicProject(req,res){
+export async function getPublishProject(req,res){
+    if(!mongoose.Types.ObjectId.isValid(req.params.id)){
+        return res.status(400).json({ message: "Invalid project ID"});
+    }
     const project = await Project.findById(req.params.id);
     if(!project){
         res.status(404).json({error: "project not found"});
