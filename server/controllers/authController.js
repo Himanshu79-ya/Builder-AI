@@ -1,6 +1,8 @@
 import {User } from "../models/User.js";
 import jwt from 'jsonwebtoken'
 
+const isProd = process.env.NODE_ENV === "production";
+
 const JWT_SECRET = process.env.JWT_SECRET || "fallback_secret"
 //Helper to set cookie
 const setSessionCookie = (res, payload)=>{
